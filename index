@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专业主题 · 班级点名抽卡系统</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+    <!-- 自定义Tailwind配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5',
+                        secondary: '#EC4899',
+                        accent: '#F59E0B',
+                    },
+                    fontFamily: {
+                        comic: ['"Comic Sans MS"', 'cursive'],
+                        sans: ['ui-sans-serif', 'system-ui', 'sans-serif'], // 增加非衬线字体备用
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                        'float': 'float 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- 专业主题样式 (与之前相同，保持各班级特色) -->
+    <style>
+        body {
+            transition: background 0.4s ease;
+        }
+        /* 智能科技主题 */
+        body.theme-intelligent {
+            background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 50%, #cffafe 100%);
+        }
+        body.theme-intelligent #rollButton {
+            background: linear-gradient(to right, #2563eb, #06b6d4) !important;
+        }
+        body.theme-intelligent .student-card {
+            border-color: #2563eb;
+        }
+        /* 广告创意主题 */
+        body.theme-ad {
+            background: linear-gradient(135deg, #fce7f3 0%, #fff1e6 50%, #fed7aa 100%);
+        }
+        body.theme-ad #rollButton {
+            background: linear-gradient(to right, #ec4899, #f97316) !important;
+        }
+        body.theme-ad .student-card {
+            border-color: #ec4899;
+            border-style: dashed;
+            background: #fffaf0;
+        }
+        /* 电商主题 */
+        body.theme-ecommerce {
+            background: linear-gradient(135deg, #fee2e2 0%, #ffedd5 50%, #fff1da 100%);
+        }
+        body.theme-ecommerce #rollButton {
+            background: linear-gradient(to right, #dc2626, #ea580c) !important;
+        }
+        body.theme-ecommerce .student-card {
+            border-color: #dc2626;
+            border-width: 2px;
+            background: #fff6f0;
+        }
+
+        .student-card {
+            @apply bg-white rounded-lg p-3 text-center border-2 transition-all duration-300 hover:shadow-md cursor-pointer;
+        }
+        .glass-effect {
+            backdrop-filter: blur(10px);
+            background-color: rgba(255, 255, 255, 0.3); /* 更透明，更柔和 */
+        }
+        .pro-icon {
+            font-size: 1.2rem;
+            margin-left: 6px;
+            animation: float 2s infinite;
+        }
+        /* 优化后的标题样式：深灰色，轻微阴影，不再突兀 */
+        .elegant-title {
+            color: #1e293b; /* 深灰蓝 */
+            text-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            letter-spacing: -0.02em;
+        }
+        /* 下拉菜单字体加大 */
+        .large-select {
+            font-size: 1.5rem;  /* 24px */
+            line-height: 2rem;
+            padding: 0.75rem 2rem;
+        }
+        @media (max-width: 640px) {
+            .large-select {
+                font-size: 1.25rem;
+                padding: 0.5rem 1rem;
+            }
+        }
+    </style>
+
+    <!-- 学生数据：本学期三个班级 -->
+    <script>
+        const allClassStudents = {
+            "24智能51": [
+                {"学号":2452095101, "姓名":"陈煜政"}, {"学号":2452095102, "姓名":"单子俊"}, {"学号":2452095103, "姓名":"高煜恩"},
+                {"学号":2452095104, "姓名":"耿钰朕"}, {"学号":2452095105, "姓名":"巩飞"}, {"学号":2452095106, "姓名":"韩雨轩"},
+                {"学号":2452095107, "姓名":"惠咏皓"}, {"学号":2452095108, "姓名":"季姝辰"}, {"学号":2452095109, "姓名":"江晨曦"},
+                {"学号":2452095110, "姓名":"江雨涵"}, {"学号":2452095111, "姓名":"李文志"}, {"学号":2452095112, "姓名":"李兆轩"},
+                {"学号":2452095113, "姓名":"李泽成"}, {"学号":2452095114, "姓名":"李明霖"}, {"学号":2452095115, "姓名":"李明"},
+                {"学号":2452095116, "姓名":"李姝慧"}, {"学号":2452095117, "姓名":"李颜皓"}, {"学号":2452095118, "姓名":"李宇欣"},
+                {"学号":2452095119, "姓名":"李天瑞"}, {"学号":2452095120, "姓名":"梁梓熙"}, {"学号":2452095121, "姓名":"刘洪瑞"},
+                {"学号":2452095122, "姓名":"刘羽琦"}, {"学号":2452095123, "姓名":"刘健奇"}, {"学号":2452095124, "姓名":"刘子恒"},
+                {"学号":2452095125, "姓名":"鹿永建"}, {"学号":2452095126, "姓名":"鹿佳梦"}, {"学号":2452095127, "姓名":"陆启蒙"},
+                {"学号":2452095128, "姓名":"苗凯"}, {"学号":2452095129, "姓名":"彭子阳"}, {"学号":2452095130, "姓名":"乔嘉琦"},
+                {"学号":2452095131, "姓名":"申欣怡"}, {"学号":2452095132, "姓名":"石浩霆"}, {"学号":2452095133, "姓名":"史国言"},
+                {"学号":2452095134, "姓名":"孙海博"}, {"学号":2452095135, "姓名":"孙义赫"}, {"学号":2452095136, "姓名":"汪允阳"},
+                {"学号":2452095137, "姓名":"王跃翔"}, {"学号":2452095138, "姓名":"王成浩"}, {"学号":2452095139, "姓名":"王仲浩"},
+                {"学号":2452095140, "姓名":"谢沅杰"}, {"学号":2452095141, "姓名":"袁振超"}, {"学号":2452095142, "姓名":"张文康"},
+                {"学号":2452095143, "姓名":"张翼鹏"}, {"学号":2452095144, "姓名":"张迪菲"}, {"学号":2452095145, "姓名":"张怀良"},
+                {"学号":2452095146, "姓名":"周子峻"}
+            ],
+            "22广告51": [
+                {"学号":2151135121, "姓名":"鹿馨雨"}, {"学号":2251135101, "姓名":"崔琳培"}, {"学号":2251135102, "姓名":"高佳艺"},
+                {"学号":2251135103, "姓名":"高绎舒"}, {"学号":2251135104, "姓名":"葛峻赫"}, {"学号":2251135105, "姓名":"洪慧"},
+                {"学号":2251135106, "姓名":"李茹"}, {"学号":2251135107, "姓名":"李思彤"}, {"学号":2251135108, "姓名":"李依轩"},
+                {"学号":2251135109, "姓名":"李宇萌"}, {"学号":2251135110, "姓名":"李岳琪"}, {"学号":2251135111, "姓名":"刘雨萱"},
+                {"学号":2251135112, "姓名":"刘昊翔"}, {"学号":2251135113, "姓名":"马晨"}, {"学号":2251135114, "姓名":"马欣羽"},
+                {"学号":2251135115, "姓名":"孟康蕊"}, {"学号":2251135116, "姓名":"孟思芹"}, {"学号":2251135117, "姓名":"苗子欣"},
+                {"学号":2251135118, "姓名":"申紫萱"}, {"学号":2251135119, "姓名":"申梓煊"}, {"学号":2251135120, "姓名":"王嘉怡"},
+                {"学号":2251135121, "姓名":"王金婷"}, {"学号":2251135122, "姓名":"王硕"}, {"学号":2251135123, "姓名":"王天雨"},
+                {"学号":2251135124, "姓名":"王星茹"}, {"学号":2251135125, "姓名":"吴冠达"}, {"学号":2251135126, "姓名":"吴宇晨"},
+                {"学号":2251135127, "姓名":"谢炫雯"}, {"学号":2251135128, "姓名":"徐玉菲"}, {"学号":2251135129, "姓名":"杨梦晴"},
+                {"学号":2251135131, "姓名":"姚欣然"}, {"学号":2251135132, "姓名":"于欣怡"}, {"学号":2251135133, "姓名":"展乐乐"},
+                {"学号":2251135134, "姓名":"张诗晨"}, {"学号":2251135135, "姓名":"张文慧"}, {"学号":2251135136, "姓名":"张文梦"},
+                {"学号":2251135137, "姓名":"张子墨"}, {"学号":2251135138, "姓名":"张昕蕊"}, {"学号":2251135139, "姓名":"赵梓喻"},
+                {"学号":2251135140, "姓名":"周子雅"}, {"学号":2251135141, "姓名":"周子瑶"}, {"学号":2251135142, "姓名":"朱梦洁"},
+                {"学号":2251135143, "姓名":"朱惜梦"}, {"学号":2251135144, "姓名":"朱孜莹"}
+            ],
+            "24电商31": [
+                {"学号":2330343139, "姓名":"叶砚冰"}, {"学号":2430333101, "姓名":"蔡玉寒"}, {"学号":2430333102, "姓名":"蔡奇玉"},
+                {"学号":2430333103, "姓名":"陈梦冉"}, {"学号":2430333105, "姓名":"杜文君"}, {"学号":2430333106, "姓名":"高进展"},
+                {"学号":2430333107, "姓名":"韩雨婷"}, {"学号":2430333108, "姓名":"胡瀚月"}, {"学号":2430333109, "姓名":"李鸿阳"},
+                {"学号":2430333110, "姓名":"厉铭浩"}, {"学号":2430333112, "姓名":"梁嘉诺"}, {"学号":2430333114, "姓名":"马嫦茹"},
+                {"学号":2430333115, "姓名":"马晗玉"}, {"学号":2430333116, "姓名":"孟凌飞"}, {"学号":2430333117, "姓名":"齐雅茹"},
+                {"学号":2430333118, "姓名":"邵晓凡"}, {"学号":2430333119, "姓名":"石童飞"}, {"学号":2430333120, "姓名":"石智恩"},
+                {"学号":2430333121, "姓名":"谭宇辰"}, {"学号":2430333123, "姓名":"王雨辰"}, {"学号":2430333127, "姓名":"夏梓轩"},
+                {"学号":2430333128, "姓名":"肖翔亓"}, {"学号":2430333129, "姓名":"徐浩博"}, {"学号":2430333131, "姓名":"许桐"},
+                {"学号":2430333132, "姓名":"杨馨悦"}, {"学号":2430333134, "姓名":"叶柯辛"}, {"学号":2430333135, "姓名":"喻箫玄"},
+                {"学号":2430333137, "姓名":"张铭轩"}, {"学号":2430333138, "姓名":"张默含"}, {"学号":2430333140, "姓名":"张雨响"},
+                {"学号":2430333141, "姓名":"张文涵"}, {"学号":2430333143, "姓名":"张恩畅"}, {"学号":2430333144, "姓名":"张铭悦"},
+                {"学号":2430333145, "姓名":"周静茹"}, {"学号":2430333146, "姓名":"朱奕轩"}, {"学号":2430333147, "姓名":"朱怡静"},
+                {"学号":2430333148, "姓名":"王力宏"}
+            ]
+        };
+
+        // 全局变量
+        let availableStudents = [];
+        let history = [];
+        let isRolling = false;
+        let rollInterval;
+        let rollSpeed = 100;
+        let selectedClass = '';
+    </script>
+</head>
+<body class="min-h-screen font-sans transition-colors duration-500">  <!-- 主字体改为sans，更现代；漫画字体保留在卡片等局部 -->
+
+    <!-- 头部：优化背景和标题，使用更柔和的玻璃效果和深灰色标题 -->
+    <header class="sticky top-0 z-10 bg-white/20 backdrop-blur-md border-b border-white/30 shadow-sm">
+        <div class="container mx-auto px-6 py-5">
+            <div class="text-center">
+                <h1 class="elegant-title text-[clamp(2.2rem,6vw,4rem)] font-bold mb-1 flex items-center justify-center tracking-tight">
+                    班级点名抽卡系统
+                    <span id="classEmoji" class="ml-3 text-4xl animate-float">📚</span>
+                </h1>
+                <p class="text-lg text-gray-600/90 mb-3">为本学期 24智能51 · 22广告51 · 24电商31 定制</p>
+                <div class="flex justify-center items-center space-x-8 text-base md:text-lg">
+                    <div class="flex items-center"><i class="fas fa-users text-primary/80 mr-2 text-xl"></i><span id="totalCount" class="font-semibold text-gray-800">0</span><span class="ml-1 text-gray-500">名学生</span></div>
+                    <div class="flex items-center"><i class="fas fa-clock text-secondary/80 mr-2 text-xl"></i><span id="historyCount" class="font-semibold text-gray-800">0</span><span class="ml-1 text-gray-500">次抽取</span></div>
+                    <div class="flex items-center"><i class="fas fa-star text-accent/80 mr-2 text-xl"></i><span id="remainingCount" class="font-semibold text-gray-800">0</span><span class="ml-1 text-gray-500">待抽取</span></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-8">
+        <!-- 班级选择区域：同样采用柔和玻璃效果，下拉框字体放大 -->
+        <section class="mb-8">
+            <div class="max-w-4xl mx-auto text-center bg-white/20 backdrop-blur-sm p-6 rounded-3xl shadow-md border border-white/30">
+                <label for="classSelect" class="text-2xl font-semibold text-gray-700 block mb-3">🎓 选择你的专业班级：</label>
+                <select id="classSelect" class="large-select w-full sm:w-auto border-2 border-white/50 rounded-full shadow-inner bg-white/40 backdrop-blur-sm text-gray-800 focus:ring-4 focus:ring-primary/30 outline-none cursor-pointer">
+                    <option value="" class="text-lg">✨ 请选择班级</option>
+                    <option value="24智能51" class="text-lg">🤖 24智能51 · 科技先锋</option>
+                    <option value="22广告51" class="text-lg">🎨 22广告51 · 创意无限</option>
+                    <option value="24电商31" class="text-lg">🛒 24电商31 · 活力营销</option>
+                </select>
+                <div id="proSlogan" class="mt-3 text-base text-gray-500 italic">选个班级，开始抽卡吧！</div>
+            </div>
+        </section>
+
+        <!-- 抽取区域 -->
+        <section class="mb-12">
+            <div class="max-w-4xl mx-auto">
+                <div id="resultCard" class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl p-8 mb-8 text-center border-t-8 border-transparent">
+                    <div id="rollingDisplay" class="text-[clamp(2rem,8vw,5rem)] font-bold mb-4 h-32 flex items-center justify-center result-highlight">
+                        <span class="text-gray-400">🎲 等你开启</span>
+                    </div>
+                    <div id="studentInfo" class="hidden">
+                        <div class="text-xl text-gray-600 mb-2"><span id="studentNumber">学号：</span></div>
+                        <div class="text-2xl font-bold text-primary"><span id="studentName">学生姓名</span></div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-4 items-center">
+                    <button id="rollButton" class="bg-gradient-to-r from-primary to-secondary hover:from-primary/90 hover:to-secondary/90 text-white font-bold py-4 px-8 rounded-full text-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 flex items-center disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fas fa-random mr-2"></i><span id="rollButtonText">开始抽取</span>
+                    </button>
+                    <button id="resetButton" class="bg-gray-200/80 hover:bg-gray-300/80 text-gray-700 font-bold py-4 px-8 rounded-full text-xl shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105 flex items-center disabled" disabled>
+                        <i class="fas fa-redo mr-2"></i>重置抽取
+                    </button>
+                    <div class="flex items-center bg-white/60 p-2 rounded-full shadow backdrop-blur-sm">
+                        <span class="mr-2 text-gray-700"><i class="fa-regular fa-circle-check"></i> 排除已抽取：</span>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="excludeChecked" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 统计+历史 (保持不变，仅微调背景透明度) -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-1 bg-white/70 backdrop-blur-sm rounded-2xl shadow-xl p-6">
+                <h2 class="text-2xl font-bold text-dark mb-4 flex items-center"><i class="fas fa-chart-pie text-primary mr-2"></i>抽取统计</h2>
+                <div class="h-64"><canvas id="statsChart"></canvas></div>
+            </div>
+            <div class="lg:col-span-2 bg-white/70 backdrop-blur-sm rounded-2xl shadow-xl p-6">
+                <h2 class="text-2xl font-bold text-dark mb-4 flex items-center"><i class="fas fa-history text-secondary mr-2"></i>抽取历史</h2>
+                <div id="historyContainer" class="max-h-64 overflow-y-auto">
+                    <div class="text-gray-400 text-center py-8" id="emptyHistory"><i class="fas fa-clock text-4xl mb-2"></i><p>暂无抽取记录</p></div>
+                    <ul id="historyList" class="hidden space-y-2"></ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 学生列表 -->
+        <section class="mt-12">
+            <div class="bg-white/70 backdrop-blur-sm rounded-2xl shadow-xl p-6">
+                <h2 class="text-2xl font-bold text-dark mb-6 flex items-center"><i class="fas fa-list text-accent mr-2"></i>学生花名册 <span id="classGridIcon" class="ml-2"></span></h2>
+                <div id="studentGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-gray-800/80 text-white py-6 mt-12 backdrop-blur-sm">
+        <div class="container mx-auto px-6 text-center">
+            <p class="text-gray-300"><i class="fa-regular fa-lightbulb"></i> 专业主题点名 · 适配智能·广告·电商 <i class="fa-regular fa-star"></i></p>
+        </div>
+    </footer>
+
+    <!-- 音效 -->
+    <audio id="rollSound" preload="auto"><source src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-jump-coin-216.mp3" type="audio/mpeg"></audio>
+    <audio id="selectSound" preload="auto"><source src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3" type="audio/mpeg"></audio>
+
+    <script>
+        // DOM 元素
+        const rollButton = document.getElementById('rollButton');
+        const resetButton = document.getElementById('resetButton');
+        const rollingDisplay = document.getElementById('rollingDisplay');
+        const studentInfo = document.getElementById('studentInfo');
+        const studentNumber = document.getElementById('studentNumber');
+        const studentName = document.getElementById('studentName');
+        const excludeChecked = document.getElementById('excludeChecked');
+        const rollButtonText = document.getElementById('rollButtonText');
+        const totalCount = document.getElementById('totalCount');
+        const historyCount = document.getElementById('historyCount');
+        const remainingCount = document.getElementById('remainingCount');
+        const historyList = document.getElementById('historyList');
+        const emptyHistory = document.getElementById('emptyHistory');
+        const studentGrid = document.getElementById('studentGrid');
+        const rollSound = document.getElementById('rollSound');
+        const selectSound = document.getElementById('selectSound');
+        const classSelect = document.getElementById('classSelect');
+        const classEmoji = document.getElementById('classEmoji');
+        const proSlogan = document.getElementById('proSlogan');
+        const classGridIcon = document.getElementById('classGridIcon');
+
+        let statsChart;
+
+        function initChart() {
+            const ctx = document.getElementById('statsChart').getContext('2d');
+            statsChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels: ['已抽取', '待抽取'], datasets: [{ data: [0, 0], backgroundColor: ['#EC4899', '#4F46E5'], borderWidth: 0, hoverOffset: 10 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 20, font: { size: 14 } } } } }
+            });
+        }
+
+        function updateStats() {
+            totalCount.textContent = availableStudents.length + history.length;
+            historyCount.textContent = history.length;
+            remainingCount.textContent = availableStudents.length;
+            statsChart.data.datasets[0].data = [history.length, availableStudents.length];
+            statsChart.update();
+        }
+
+        function generateStudentGrid() {
+            studentGrid.innerHTML = '';
+            if (!selectedClass) return;
+
+            let iconHtml = '';
+            if (selectedClass === '24智能51') iconHtml = '🤖';
+            else if (selectedClass === '22广告51') iconHtml = '🎨';
+            else if (selectedClass === '24电商31') iconHtml = '🛒';
+
+            availableStudents.forEach(student => {
+                const isSelected = history.some(h => h.学号 === student.学号);
+                const card = document.createElement('div');
+                card.className = `student-card ${isSelected ? 'border-secondary bg-pink-50/70' : 'border-primary bg-blue-50/70'}`;
+                card.innerHTML = `
+                    <div class="text-sm text-gray-500 mb-1">${student.学号}</div>
+                    <div class="font-bold ${isSelected ? 'text-secondary' : 'text-primary'} flex items-center justify-center gap-1">
+                        ${student.姓名} <span class="pro-icon text-base">${iconHtml}</span>
+                    </div>
+                    ${isSelected ? '<i class="fas fa-check-circle text-secondary mt-1"></i>' : ''}
+                `;
+                studentGrid.appendChild(card);
+            });
+        }
+
+        function applyTheme(className) {
+            const body = document.body;
+            body.classList.remove('theme-intelligent', 'theme-ad', 'theme-ecommerce');
+            if (className === '24智能51') {
+                body.classList.add('theme-intelligent');
+                classEmoji.innerHTML = '🤖';
+                proSlogan.innerHTML = '⚡ 智能算法 · 精准抽取 ⚡';
+                classGridIcon.innerHTML = '🤖 智';
+            } else if (className === '22广告51') {
+                body.classList.add('theme-ad');
+                classEmoji.innerHTML = '🎨';
+                proSlogan.innerHTML = '✨ 创意无限 · 灵感闪现 ✨';
+                classGridIcon.innerHTML = '🎨 广';
+            } else if (className === '24电商31') {
+                body.classList.add('theme-ecommerce');
+                classEmoji.innerHTML = '🛒';
+                proSlogan.innerHTML = '📦 好物推荐 · 手气爆棚 📦';
+                classGridIcon.innerHTML = '🛒 商';
+            } else {
+                classEmoji.innerHTML = '📚';
+                proSlogan.innerHTML = '选个班级，开始抽卡吧！';
+                classGridIcon.innerHTML = '';
+            }
+            generateStudentGrid();
+        }
+
+        function updateHistory() {
+            if (history.length === 0) {
+                historyList.classList.add('hidden');
+                emptyHistory.classList.remove('hidden');
+                return;
+            }
+            historyList.classList.remove('hidden');
+            emptyHistory.classList.add('hidden');
+            historyList.innerHTML = '';
+            history.forEach((student, idx) => {
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-center p-3 bg-gray-50/80 rounded-lg border-l-4 border-secondary';
+                li.innerHTML = `<div><span class="text-lg font-bold text-secondary">${student.姓名}</span><span class="text-sm text-gray-500 ml-2">${student.学号}</span></div>
+                                <div class="text-sm text-gray-400"><i class="fas fa-clock mr-1"></i>${student.时间}</div>`;
+                historyList.appendChild(li);
+            });
+        }
+
+        function startRolling() {
+            if (isRolling || availableStudents.length === 0) {
+                if (availableStudents.length === 0) alert('所有学生都已抽取！点"重置抽取"继续');
+                return;
+            }
+            isRolling = true;
+            rollButton.disabled = true;
+            rollButtonText.textContent = '抽取中...';
+            studentInfo.classList.add('hidden');
+            rollSound.currentTime = 0; rollSound.play().catch(()=>{});
+
+            let counter = 0;
+            rollInterval = setInterval(() => {
+                if (counter > 20) {
+                    clearInterval(rollInterval);
+                    rollSpeed = Math.min(rollSpeed + 50, 500);
+                    rollInterval = setInterval(() => {
+                        updateRollingDisplay();
+                        if (++counter > 40) stopRolling();
+                    }, rollSpeed);
+                } else {
+                    updateRollingDisplay();
+                }
+                counter++;
+            }, rollSpeed);
+        }
+
+        function updateRollingDisplay() {
+            if (!availableStudents.length) return;
+            const rand = availableStudents[Math.floor(Math.random() * availableStudents.length)];
+            rollingDisplay.textContent = rand.姓名;
+            const colors = ['text-primary', 'text-secondary', 'text-accent'];
+            rollingDisplay.className = 'text-[clamp(2rem,8vw,5rem)] font-bold mb-4 h-32 flex items-center justify-center animate-bounce-slow ' + colors[Math.floor(Math.random()*colors.length)];
+        }
+
+        function stopRolling() {
+            clearInterval(rollInterval); 
+            isRolling = false;
+            if (!availableStudents.length) return;
+            const selected = availableStudents[Math.floor(Math.random() * availableStudents.length)];
+            rollingDisplay.textContent = selected.姓名;
+            rollingDisplay.className = 'text-[clamp(2rem,8vw,5rem)] font-bold mb-4 h-32 flex items-center justify-center result-highlight animate-bounce';
+            studentNumber.textContent = `学号：${selected.学号}`;
+            studentName.textContent = selected.姓名;
+            studentInfo.classList.remove('hidden');
+            selectSound.currentTime = 0; selectSound.play().catch(()=>{});
+
+            history.unshift({ ...selected, 时间: new Date().toLocaleTimeString() });
+            if (excludeChecked.checked) {
+                availableStudents = availableStudents.filter(s => s.学号 !== selected.学号);
+            }
+            rollButton.disabled = false;
+            rollButtonText.textContent = '开始抽取';
+            rollSpeed = 100;
+            updateHistory(); updateStats(); generateStudentGrid();
+        }
+
+        function resetRoll() {
+            if (!selectedClass) return alert('请先选择班级');
+            if (confirm('重置后抽取记录将清空，确定吗？')) {
+                availableStudents = allClassStudents[selectedClass].map(s => ({...s}));
+                history = [];
+                rollSpeed = 100;
+                rollingDisplay.textContent = '🎲 再来一局';
+                rollingDisplay.className = 'text-[clamp(2rem,8vw,5rem)] font-bold mb-4 h-32 flex items-center justify-center text-gray-400';
+                studentInfo.classList.add('hidden');
+                updateHistory(); updateStats(); generateStudentGrid();
+            }
+        }
+
+        classSelect.addEventListener('change', function() {
+            selectedClass = this.value;
+            if (selectedClass) {
+                availableStudents = allClassStudents[selectedClass].map(s => ({...s}));
+                history = [];
+                rollButton.disabled = false;
+                resetButton.disabled = false;
+                applyTheme(selectedClass);
+                updateStats(); generateStudentGrid(); updateHistory();
+                rollingDisplay.textContent = `✨ 已加载${selectedClass}`;
+                rollingDisplay.className = 'text-[clamp(1.8rem,5vw,3rem)] font-bold mb-4 h-32 flex items-center justify-center text-gray-500';
+                studentInfo.classList.add('hidden');
+            } else {
+                availableStudents = [];
+                rollButton.disabled = true;
+                resetButton.disabled = true;
+                applyTheme('');
+                totalCount.textContent = '0'; historyCount.textContent = '0'; remainingCount.textContent = '0';
+                studentGrid.innerHTML = '';
+                rollingDisplay.innerHTML = '<span class="text-gray-400">🎲 等你开启</span>';
+                historyList.classList.add('hidden'); emptyHistory.classList.remove('hidden');
+            }
+        });
+
+        rollButton.addEventListener('click', () => { isRolling ? stopRolling() : startRolling(); });
+        resetButton.addEventListener('click', resetRoll);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') { e.preventDefault(); if (!selectedClass) return; isRolling ? stopRolling() : startRolling(); }
+            if (e.code === 'KeyR' && e.ctrlKey) { e.preventDefault(); resetRoll(); }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            updateStats();
+        });
+    </script>
+</body>
+</html>
